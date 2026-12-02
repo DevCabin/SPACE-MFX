@@ -105,13 +105,20 @@ function startGame() {
   }, 500);
 }
 
-// Add keyboard handler to title screen
+// Reveal the prompt when the same keyboard listener becomes ready.
 document.addEventListener('DOMContentLoaded', () => {
-  const titleScreen = document.getElementById('title-screen')!;
-  
-  // Add keyboard handler after animations complete
+  const prompt = document.getElementById('start-prompt')!;
+  const startFromKeyboard = (event: KeyboardEvent) => {
+    // Leave keyboard navigation, browser shortcuts, and the credit link alone.
+    if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
+        ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key) ||
+        (event.key === 'Enter' && event.target instanceof HTMLAnchorElement)) return;
+    document.removeEventListener('keydown', startFromKeyboard);
+    startGame();
+  };
+
   setTimeout(() => {
-    document.addEventListener('keydown', startGame, { once: true });
-    titleScreen.style.cursor = 'default';
-  }, 4500); // Wait for all animations to complete
+    prompt.hidden = false;
+    document.addEventListener('keydown', startFromKeyboard);
+  }, 4500); // Wait for the title and credit animations to complete.
 });

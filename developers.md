@@ -17,7 +17,7 @@ Welcome to the team! This document is written as if I (the original creator) am 
 It is rendered entirely to an **HTML5 Canvas** with a dark, green-accented, monospace "terminal" aesthetic. All input is keyboard-only.
 
 **Live repo:** `https://github.com/DevCabin/SPACE-MFX`  
-**Author:** George Featherstone (credit linked via `devcabin.com`)  
+**Author:** George Featherstone (credit linked via `devcabin.com/games`)
 **License:** MIT
 
 ---
@@ -79,6 +79,7 @@ SPACE-MFX/
 
 ### `index.html`
 - Shows a full-screen title screen (`#title-screen`) with a black sky, the decorative `public/title-starfield.svg`, and the animated "SPACE MFX" title. The sky is a single non-repeating SVG: varied star sizes and brightness stay visible across screen sizes without drawing attention away from the logo.
+- `index.html` holds the DevCabin Games link and a real text prompt. `src/main.ts` reveals the prompt when the keyboard listener is ready. Tab reaches the credit link and Enter follows it without starting the game; with focus on the page, Enter opens the game. The styles keep the prompt close to the title and readable at narrow widths.
 - Contains a hidden `#app` div where the game canvas is injected.
 - The browser tab loads `public/favicon.svg`; Vite copies it to the production root without a build-time import.
 - After animations finish, listens for **any keypress** (`startGame`) to begin.
@@ -381,4 +382,3 @@ git diff HEAD~1 --stat
 ```
 
 Good luck, and have fun mining the cosmos! 🚀
-

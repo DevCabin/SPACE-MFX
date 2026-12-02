@@ -31,10 +31,11 @@ body {
 .title-container {
   text-align: center;
   z-index: 1001;
+  padding-inline: 1rem;
 }
 
 #main-title {
-  font-size: 4rem;
+  font-size: clamp(1.9rem, 10vw, 4rem);
   font-weight: bold;
   color: #00ff41;
   margin: 0;
@@ -74,7 +75,8 @@ body {
   border-radius: 5px;
 }
 
-#subtitle a:hover {
+#subtitle a:hover,
+#subtitle a:focus-visible {
   color: #00ff41;
   text-shadow: 0 0 10px #00ff41;
   border-color: #00ff41;
@@ -92,24 +94,18 @@ body {
   }
 }
 
-/* Add click-to-continue hint */
-#title-screen::after {
-  content: "Press any key to start";
-  position: absolute;
-  bottom: 50px;
-  transform: translateX(-50%);
-  color: rgba(255,255,255,0.6);
-  font-size: 0.9rem;
-  font-family: 'Courier New', monospace;
-  opacity: 0;
-  animation: fadeIn 1s ease-in 4.5s forwards, pulse 2s ease-in-out 5.5s infinite;
-  text-align: center;
-  width: 100%;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
+/* Keep the start instruction bright and close to the title, not down in the stars. */
+#start-prompt {
+  width: fit-content;
+  margin: 2.25rem auto 0;
+  padding: 0.7rem 1rem;
+  border: 1px solid #00ff41;
+  border-radius: 6px;
+  background: #07140b;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(0, 255, 65, 0.28);
+  font-size: clamp(1rem, 4.5vw, 1.45rem);
+  font-weight: 700;
 }
 
 canvas {
