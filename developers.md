@@ -80,6 +80,7 @@ SPACE-MFX/
 ### `index.html`
 - Shows a full-screen title screen (`#title-screen`) with animated CSS starfield and "SPACE MFX" title.
 - Contains a hidden `#app` div where the game canvas is injected.
+- The browser tab loads `public/favicon.svg`; Vite copies it to the production root without a build-time import.
 - After animations finish, listens for **any keypress** (`startGame`) to begin.
 
 ### `src/main.ts`
@@ -234,6 +235,13 @@ When `gamePhase === 'playing'` and `gameStatus === 'playing'`, `update(deltaTime
 
 When `gameStatus !== 'playing'` (game over or victory), input is limited to R (restart), Q (quit to title), M (minimap), X (toggle leaderboard). On victory, N advances to next level.
 
+### Restart without losing the selected settings (v1.2.4)
+
+1. Confirming the pilot name calls `startPlaying()`; pressing **R** calls `restartGame()`. Both hand the selected mission and ship role to `beginRun()`. Starting from the menus sets the level to 1; **R** keeps the current level.
+2. `createInitialGameState(difficulty)` builds a new world with the selected difficulty's cosmic-egg multiplier and the current level's asteroid count. `beginRun()` adds the chosen ship, role and mission to that state. The pilot name comes from the controller. Hull, cargo and upgrades reset.
+3. `spawnEnemyWave()` adds timer IDs to a set and captures the run that owns the wave. Restart, quit, regeneration, and other run transitions clear pending timers. A callback also checks that its owning run is still active before it adds anything.
+4. Try **Miner → Make it Stop! → Mining Operation**, enter a pilot name, then press **R** mid-round. The world should reset without losing the chosen role or difficulty. Restart while a wave is spawning to check that only enemies from the new round arrive.
+
 ---
 
 ## 10. Leaderboard System
@@ -297,7 +305,7 @@ npm run preview
 vercel
 ```
 
-The frontend compiles to static files (HTML/CSS/JS). The leaderboard API is a single Vercel serverless function (`api/leaderboard.ts`).
+The frontend compiles to static files (HTML/CSS/JS). The frontend serves the browser-local leaderboard. The Vercel function in `api/leaderboard.ts` is a template and does not save scores.
 
 ---
 
@@ -310,7 +318,7 @@ The frontend compiles to static files (HTML/CSS/JS). The leaderboard API is a si
   - Dying (game over → leaderboard shows your name)
   - Winning (victory → next level / leaderboard)
   - All 3 difficulty levels
-- **TypeScript is strict.** Run `npm run build` and fix type errors before considering a change done. (Note: there is one pre-existing unused-variable warning in `AudioSystem.ts:55` that is unrelated to your work.)
+- **TypeScript is strict.** Use `npm ci`, then `npm run build`. Some old generated files are tracked despite `.gitignore`; use a clean install rather than the checked-in dependencies.
 
 ---
 
@@ -346,7 +354,7 @@ The frontend compiles to static files (HTML/CSS/JS). The leaderboard API is a si
 
 1. **No test suite.** All verification is manual via `npm run dev`.
 2. **Leaderboard API is a stub.** `api/leaderboard.ts` does not persist to a real database yet. localStorage is used client-side.
-3. **Audio is procedural** (`AudioSystem` uses `OscillatorNode`). There is one pre-existing TS error: `AudioSystem.ts:55` — `oscillator` declared but never read. It does not block runtime, but `tsc` will fail until addressed.
+3. **Generated files are still tracked.** Do not use the checked-in `node_modules/` or `dist/` as the source of truth. Install from the lockfile before building.
 4. **`Game.ts` is a "God class."** It is large (~1,400 lines). When adding features, prefer pushing logic into a dedicated system rather than stuffing more into `Game`.
 5. **Canvas is fixed at 1024×768.** No responsive resizing logic.
 

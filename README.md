@@ -1,9 +1,11 @@
 # SPACE-MFX: Space Mining Strategy Game
 
-## 🎯 Latest Update - v1.2.2
-**Status**: ✅ FULLY FUNCTIONAL - Build fix and Vercel deploy ready  
-**Date**: October 23, 2026  
-**Commit**: Fixed unused oscillator in AudioSystem blocking production build
+## Latest update: v1.2.4
+
+- Restarting the current round keeps your ship role, mission, difficulty, pilot name, and level.
+- Enemy waves queued by a previous run are canceled when restarting or leaving it.
+- The browser tab shows a new green mining ship and blue power gem.
+- See [the developer guide](developers.md) for the run setup and timer lifecycle.
 
 ### ✅ Latest Fixes (v1.2.1)
 - **Name Entry Before Level 1**: Player must now enter their name (max 12 chars, required) in a new `nameEntry` phase before gameplay begins — no more broken mid-game modal
@@ -44,19 +46,19 @@ SPACE-MFX is an immersive browser-based space strategy game where players explor
 - **Frontend**: TypeScript, Vite
 - **Rendering**: HTML5 Canvas
 - **Deployment**: Vercel
-- **API**: Vercel Serverless Functions
+- **Scores**: browser storage; a future Vercel API template is included
 
 ## 🚀 Deployment
 This game is perfectly suited for Vercel deployment:
 
 1. **Static Frontend**: The main game compiles to static files (HTML, CSS, JS)
-2. **Serverless API**: Uses Vercel's serverless functions for the leaderboard
+2. **Leaderboard**: Scores are saved in the current browser
 3. **No Server Requirements**: Doesn't need a persistent server or complex backend
 
 ### Deployment Steps
 ```bash
 # Install dependencies
-npm install
+npm ci
 
 # Build for production
 npm run build
@@ -68,7 +70,7 @@ vercel
 ## 🎮 Development
 ```bash
 # Install dependencies
-npm install
+npm ci
 
 # Start development server
 npm run dev
@@ -100,12 +102,9 @@ src/
 - **WeaponSystem**: Combat mechanics
 - **WorldGenerator**: Procedural generation
 
-## 📊 Leaderboard API
-The game includes a serverless API endpoint for leaderboard functionality, compatible with Vercel deployment:
+## Leaderboard
 
-- **API Endpoint**: `/api/leaderboard.ts`
-- **Functionality**: Save and retrieve player scores
-- **Implementation**: Uses Vercel's serverless functions
+Scores are saved in this browser. The `api/leaderboard.ts` endpoint is a template and does not persist or share scores across devices.
 
 ## 📝 License
 MIT

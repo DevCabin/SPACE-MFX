@@ -57,6 +57,7 @@ export class Game {
   private failsafeSpawnCounter: number = 0;
   private currentLevel: number = 1;
   private autoShowLeaderboard: boolean = false;
+  private enemyWaveTimers = new Set<number>();
 
   constructor(canvas: HTMLCanvasElement) {
     // Initialize systems first
@@ -70,10 +71,10 @@ export class Game {
     this.gameState = this.createInitialGameState();
   }
 
-  private createInitialGameState(): GameState {
+  private createInitialGameState(difficulty: Difficulty | null = null): GameState {
     // Initialize world configuration
     const worldConfig: WorldConfig = {
-      asteroidCount: 35,
+      asteroidCount: 35 + (this.currentLevel - 1) * 3,
       asteroidSizeMin: 15,
       asteroidSizeMax: 40,
       minSpacing: 80,
@@ -81,7 +82,8 @@ export class Game {
       worldHeight: 2000,
       asteroidHealth: 3,
       powerGemDropRate: 0.25, // 25% chance for power gems
-      enemySpawnInterval: 8, // 8 seconds between spawns (increased frequency)
+      enemySpawnInterval: 8 * (difficulty?.enemySpawnMultiplier ?? 1),
+      cosmicEggMultiplier: difficulty?.cosmicEggMultiplier ?? 1,
       enemyHealth: 3,
       enemyDespawnDistance: 1200, // Increased from 800 to 1200
       enemyDespawnTime: 120, // Must be away for 2 minutes before despawn consideration
@@ -99,7 +101,7 @@ export class Game {
     };
 
     // Generate asteroids first
-    const asteroids = WorldGenerator.generateAsteroidField(worldConfig, 1.0); // Normal difficulty for initial state
+    const asteroids = WorldGenerator.generateAsteroidField(worldConfig, worldConfig.cosmicEggMultiplier);
     
     // Generate planets with spacing from asteroids
     const planets = PlanetSystem.generatePlanets(worldConfig, asteroids);
@@ -157,6 +159,7 @@ export class Game {
   }
 
   stop(): void {
+    this.cancelEnemyWaves();
     this.isRunning = false;
   }
 
@@ -301,50 +304,40 @@ export class Game {
     console.log(`Enter your name to begin...`);
   }
 
-  private startPlaying(): void {
-    const mission = this.gameState.selectedMission!;
-    const role = this.gameState.selectedRole!;
+  private cancelEnemyWaves(): void {
+    for (const timer of this.enemyWaveTimers) window.clearTimeout(timer);
+    this.enemyWaveTimers.clear();
+  }
 
-    this.gameState.playerName = this.playerName;
+  private resetRunFlags(): void {
+    this.cancelEnemyWaves();
+    this.showQuitConfirmation = false;
+    this.failsafeActive = false;
+    this.failsafeSpawnCounter = 0;
+    this.autoShowLeaderboard = false;
+    UISystem.closeAllMenus();
+  }
 
-    // Reset enemy combat system for new game
+  private beginRun(mission: Mission, role: ShipRole): void {
+    this.resetRunFlags();
     EnemyCombatSystem.resetFirstEnemyFlag();
-
-    // Recreate game state with selected role and mission
-    this.gameState = this.createInitialGameState();
-    this.gameState.ship = ShipSystem.createShip(role);
-    this.gameState.selectedMission = mission;
-    this.gameState.selectedRole = role;
-    this.gameState.playerName = this.playerName;
-
-    // Apply difficulty settings to world config
-    if (this.selectedDifficulty) {
-      this.gameState.worldConfig.enemySpawnInterval *= this.selectedDifficulty.enemySpawnMultiplier;
-      this.gameState.worldConfig.cosmicEggMultiplier = this.selectedDifficulty.cosmicEggMultiplier;
-
-      // Regenerate asteroids with difficulty multiplier for cosmic eggs
-      this.gameState.asteroids = WorldGenerator.generateAsteroidField(
-        this.gameState.worldConfig,
-        this.selectedDifficulty.cosmicEggMultiplier
-      );
-
-      // Regenerate planets with new asteroid positions
-      this.gameState.planets = PlanetSystem.generatePlanets(this.gameState.worldConfig, this.gameState.asteroids);
-
-      console.log(`Difficulty: ${this.selectedDifficulty.name}`);
-      console.log(`Enemy spawn interval: ${this.gameState.worldConfig.enemySpawnInterval}s (${Math.round(this.selectedDifficulty.enemySpawnMultiplier * 100)}% of normal)`);
-      console.log(`Cosmic egg multiplier: ${this.selectedDifficulty.cosmicEggMultiplier}x`);
-    }
-
-    // Start the game timer
-    this.gameState.gameTimer = GameTimerSystem.createTimer();
-
-    // Set first enemy attack for 5 seconds - single ship only
-    this.gameState.worldConfig.enemySpawnInterval = 3; // Faster first attack
-    this.gameState.lastEnemySpawn = performance.now() / 1000; // Start timing from now
-
+    const state = this.createInitialGameState(this.selectedDifficulty);
+    state.ship = ShipSystem.createShip(role);
+    state.selectedMission = mission;
+    state.selectedRole = role;
+    // The first attack is a deliberate opener; the selected difficulty is already in the world.
+    state.worldConfig.enemySpawnInterval = 3;
+    state.lastEnemySpawn = performance.now() / 1000;
+    this.gameState = state;
     this.gamePhase = 'playing';
+  }
 
+  private startPlaying(): void {
+    const mission = this.gameState.selectedMission;
+    const role = this.selectedRole;
+    if (!mission || !role) return;
+    this.currentLevel = 1;
+    this.beginRun(mission, role);
     console.log(`Mission started: ${mission.name}`);
     console.log(`Objective: ${mission.objective}`);
     console.log(`Player: ${this.playerName} | Generated ${this.gameState.asteroids.length} asteroids`);
@@ -394,6 +387,7 @@ export class Game {
   private update(deltaTime: number): void {
     // Skip update if game is over
     if (this.gameState.gameStatus !== 'playing') {
+      this.cancelEnemyWaves();
       // Auto-show leaderboard on game over so the player sees their name (only once)
       if (this.gameState.gameStatus === 'gameOver' && !this.autoShowLeaderboard) {
         this.autoShowLeaderboard = true;
@@ -1135,7 +1129,10 @@ export class Game {
   }
 
   regenerateWorld(): void {
-    this.gameState.asteroids = WorldGenerator.generateAsteroidField(this.gameState.worldConfig);
+    this.cancelEnemyWaves();
+    this.gameState.asteroids = WorldGenerator.generateAsteroidField(
+      this.gameState.worldConfig, this.gameState.worldConfig.cosmicEggMultiplier ?? 1
+    );
     this.gameState.planets = PlanetSystem.generatePlanets(this.gameState.worldConfig, this.gameState.asteroids);
     this.gameState.projectiles = [];
     this.gameState.resourceDrops = [];
@@ -1146,6 +1143,7 @@ export class Game {
   }
 
   startNewGame(): void {
+    this.resetRunFlags();
     // Return to role selection
     this.currentLevel = 1; // Reset level
     this.gamePhase = 'roleSelection';
@@ -1157,32 +1155,19 @@ export class Game {
   }
 
   restartGame(): void {
-    if (this.selectedRole && this.gameState.selectedMission) {
-      // Reset enemy combat system for restart
-      EnemyCombatSystem.resetFirstEnemyFlag();
-      
-      // Quick restart with current role
-      const currentMission = this.gameState.selectedMission; // Store mission before reset
-      this.gameState = this.createInitialGameState();
-      this.gameState.ship = ShipSystem.createShip(this.selectedRole);
-      this.gameState.selectedMission = currentMission; // Restore the stored mission
-      
-      // Start new timer
-      this.gameState.gameTimer = GameTimerSystem.createTimer();
-      
-      // Set first enemy attack timing
-      this.gameState.worldConfig.enemySpawnInterval = 3;
-      this.gameState.lastEnemySpawn = performance.now() / 1000;
-      
-      console.log(`Game restarted with ${this.selectedRole.name} role and ${this.gameState.selectedMission.name} mission!`);
-      console.log(`Generated ${this.gameState.asteroids.length} asteroids and ${this.gameState.planets.length} planets`);
-    } else {
-      // No role/mission selected, go to role selection
+    const mission = this.gameState.selectedMission;
+    const role = this.selectedRole;
+    if (!role || !mission) {
       this.startNewGame();
+      return;
     }
+    this.beginRun(mission, role);
+    console.log(`Game restarted with ${role.name} role and ${mission.name} mission!`);
+    console.log(`Generated ${this.gameState.asteroids.length} asteroids and ${this.gameState.planets.length} planets`);
   }
 
   startNewGameWithCurrentRole(): void {
+    this.resetRunFlags();
     // Reset game state
     GameStateSystem.resetGame(this.gameState);
     
@@ -1202,11 +1187,7 @@ export class Game {
     // Handle confirmation input
     if (this.inputSystem.wasKeyJustPressed('KeyQ') || this.inputSystem.wasKeyJustPressed('Enter')) {
       // Quit to title screen - return to role selection
-      this.gamePhase = 'roleSelection';
-      this.selectedRoleIndex = 0;
-      this.selectedMissionIndex = 0;
-      this.selectedRole = null;
-      this.showQuitConfirmation = false;
+      this.startNewGame();
       console.log('Returned to title screen');
     }
     
@@ -1217,6 +1198,7 @@ export class Game {
   }
 
   private async advanceToNextLevel(): Promise<void> {
+    this.resetRunFlags();
     // Increment level
     this.currentLevel++;
     this.gameState.currentLevel = this.currentLevel;
@@ -1295,23 +1277,26 @@ export class Game {
       console.log(`Enemy attack wave incoming! ${enemyCount} enemies spawning! (${Math.round(difficultyMultiplier * 100)}% of normal)`);
     }
     
+    const owningRun = this.gameState;
     for (let i = 0; i < enemyCount; i++) {
-      // Slight delay between each enemy spawn in the wave (0-2 seconds)
-      setTimeout(() => {
-        const newEnemy = EnemySystem.createEnemy(this.gameState.ship.position);
+      const timer = window.setTimeout(() => {
+        this.enemyWaveTimers.delete(timer);
+        if (this.gameState !== owningRun || this.gamePhase !== 'playing' || owningRun.gameStatus !== 'playing') return;
+        const newEnemy = EnemySystem.createEnemy(owningRun.ship.position);
         
         // Mark enemy as resource carrier if this is a fail-safe spawn
         if (isFailsafeSpawn) {
           (newEnemy as any).isResourceCarrier = true;
         }
         
-        this.gameState.enemies.push(newEnemy);
+        owningRun.enemies.push(newEnemy);
         if (isFirstAttack) {
           console.log(`Scout enemy spawned!`);
         } else {
           console.log(`Enemy ${i + 1}/${enemyCount} spawned!`);
         }
       }, i * Math.random() * 2000);
+      this.enemyWaveTimers.add(timer);
     }
   }
 
