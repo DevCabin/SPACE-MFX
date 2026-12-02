@@ -78,7 +78,7 @@ SPACE-MFX/
 ## 4. Entry Point & Boot Sequence
 
 ### `index.html`
-- Shows a full-screen title screen (`#title-screen`) with animated CSS starfield and "SPACE MFX" title.
+- Shows a full-screen title screen (`#title-screen`) with a black sky, the decorative `public/title-starfield.svg`, and the animated "SPACE MFX" title. The sky is a single non-repeating SVG: varied star sizes and brightness stay visible across screen sizes without drawing attention away from the logo.
 - Contains a hidden `#app` div where the game canvas is injected.
 - The browser tab loads `public/favicon.svg`; Vite copies it to the production root without a build-time import.
 - After animations finish, listens for **any keypress** (`startGame`) to begin.

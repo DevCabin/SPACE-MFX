@@ -1,5 +1,9 @@
 # SPACE-MFX: Space Mining Strategy Game
 
+## Title screen
+
+The title opens on a black sky with a non-repeating field of stars. The green logo animation and keyboard start are unchanged.
+
 ## Latest update: v1.2.4
 
 - Restarting the current round keeps your ship role, mission, difficulty, pilot name, and level.
